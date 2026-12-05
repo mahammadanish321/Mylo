@@ -26,6 +26,7 @@ export async function runAgentMode() {
     const agent = new ToolLoopAgent({
         model: getAgentModel(),
         stopWhen: stepCountIs(40),
+        maxRetries: 0,
         instructions: [
             `Workspace root: ${config.codebasePath}`,
             "All mutations are staged until approval.",

@@ -16,4 +16,10 @@
      await runWakeup()
 });
 
-await program.parseAsync(process.argv);
+const args = process.argv.slice(2);
+
+if (args.length === 0) {
+  await runWakeup();
+} else {
+  await program.parseAsync(process.argv);
+}

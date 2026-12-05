@@ -106,6 +106,7 @@ export async function runAskMode() {
   const agent = new ToolLoopAgent({
     model: getAgentModel(),
     stopWhen: stepCountIs(20),
+    maxRetries: 0,
     tools,
   });
 
@@ -114,15 +115,15 @@ export async function runAskMode() {
   console.log("\n" + renderTerminalMarkdown(answer) + "\n");
 
   const wantsSave = await confirm({
-    message:"Save this answer to a .md file in the current directory?",
-    initialValue:false,
+    message: "Save this answer to a .md file in the current directory?",
+    initialValue: false,
   });
   if (isCancel(wantsSave) || !wantsSave) return;
 
   const filename = await text({
-    message:"Filename",
-    initialValue:"ask.md",
-     validate: (v) => {
+    message: "Filename",
+    initialValue: "ask.md",
+    validate: (v) => {
       const s = (v ?? '').trim();
       if (!s) return 'Required';
       if (s.includes('..') || s.includes('/') || s.includes('\\')) return 'No paths';
@@ -130,11 +131,11 @@ export async function runAskMode() {
     },
   })
 
-  if(isCancel(filename)) return;
+  if (isCancel(filename)) return;
 
-  executor.createFile(filename , asMd(question , answer));
+  executor.createFile(filename, asMd(question, answer));
   const ok = await runApprovalFlow(tracker);
-  if(!ok) return executor.clearStaging();
+  if (!ok) return executor.clearStaging();
 
   executor.applyApprovedFromTracker();
   executor.clearStaging();

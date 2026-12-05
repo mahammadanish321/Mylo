@@ -1,16 +1,3 @@
-/*
- * FILE PURPOSE:
- * This file executes Ask, Agent, and selected Plan work for Telegram.
- * It reuses the shared ToolExecutor, ActionTracker, and ToolLoopAgent classes.
- *
- * DATA FLOW:
- * Telegram handlers receive a command -> runAsk/runAgent/runPlanSteps creates
- * config and trackers -> ToolLoopAgent executes the prompt -> replyMd sends text
- * -> finishOrApprove creates a Telegram approval prompt if mutations remain.
- *
- * Telegram Ask mode disables mutations. Telegram Agent and selected Plan steps
- * use the normal mutation permissions and staged approval system.
- */
 
 import { tool, ToolLoopAgent, stepCountIs } from "ai";
 import { z } from "zod";
@@ -37,6 +24,7 @@ function agentOptions(config: AgentConfig, maxSteps: number) {
   return {
     model: getAgentModel(),
     stopWhen: stepCountIs(maxSteps),
+    maxRetries: 0,
     instructions: `Workspace root: ${config.codebasePath}`,
   };
 }
@@ -83,8 +71,8 @@ function extraWebTools(tracker: ActionTracker) {
 
 // runAsk() is Telegram's read-only question flow. It gives the model only
 // read/search/analysis tools and optional web tools, then sends the answer back.
-export async function runAsk(ctx:{reply:(t:string , o?:object)=>Promise<unknown>} , question:string){
-     const config = readOnlyConfig();
+export async function runAsk(ctx: { reply: (t: string, o?: object) => Promise<unknown> }, question: string) {
+  const config = readOnlyConfig();
   const tracker = new ActionTracker();
   const executor = new ToolExecutor(tracker, config);
   const tools = { ...createReadOnlyTools(executor), ...extraWebTools(tracker) };
@@ -93,8 +81,8 @@ export async function runAsk(ctx:{reply:(t:string , o?:object)=>Promise<unknown>
     tools,
   });
 
-  const {text} = await agent.generate({prompt:question});
-  await replyMd(ctx , text || ("no answer"))
+  const { text } = await agent.generate({ prompt: question });
+  await replyMd(ctx, text || ("no answer"))
 }
 
 // runAgent() gives the model mutable workspace tools and a 40-step limit.
@@ -110,7 +98,7 @@ export async function runAgent(ctx: { reply: (t: string, o?: object) => Promise<
   });
   const { text } = await agent.generate({ prompt: goal });
   if (text?.trim()) await replyMd(ctx, text.trim());
- await finishOrApprove(ctx, chatId, tracker, executor, '✅ Done. No file changes were needed.');
+  await finishOrApprove(ctx, chatId, tracker, executor, '✅ Done. No file changes were needed.');
 }
 
 // runPlanSteps() executes each selected PlanStep with a fresh prompt but shared
@@ -137,5 +125,5 @@ export async function runPlanSteps(
     if (text?.trim()) await replyMd(ctx, text.trim());
   }
 
- await finishOrApprove(ctx, chatId, tracker, executor, '✅ All steps done. No file changes needed.');
+  await finishOrApprove(ctx, chatId, tracker, executor, '✅ All steps done. No file changes needed.');
 }

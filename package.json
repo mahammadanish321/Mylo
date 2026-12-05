@@ -5,7 +5,7 @@
   "private": true,
   "version": "0.0.1",
   "bin": {
-    "mylo-build": "./index.ts"
+    "mylo": "./index.ts"
   },
   "devDependencies": {
     "@types/bun": "latest"
