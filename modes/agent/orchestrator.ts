@@ -1,13 +1,11 @@
 import chalk from "chalk";
-import { isCancel, isCI, text } from "@clack/prompts"
+import { isCancel, text } from "@clack/prompts"
 import { defaultAgentConfig } from "./types";
 import { ActionTracker } from "./action-taker";
-import { ToolExecuter } from "./tool-executor";
+import { ToolExecutor } from "./tool-executor";
 import { createAgentTools } from "./agent-tools";
 import { stepCountIs, ToolLoopAgent } from "ai";
-import { getTouchingToken } from "typescript/unstable/ast";
 import { getAgentModel } from "../../ai";
-import { log } from "node:console";
 import { renderTerminalMarkdown } from "../../tui/terminal-md";
 import { runApprovalFlow } from "./approval";
 
@@ -22,8 +20,8 @@ export async function runAgentMode() {
     }
     const config = defaultAgentConfig();
     const tracker = new ActionTracker();
-    const executer = new ToolExecuter(tracker, config);
-    const tools = createAgentTools(executer);
+    const executor = new ToolExecutor(tracker, config);
+    const tools = createAgentTools(executor);
 
     const agent = new ToolLoopAgent({
         model: getAgentModel(),
@@ -53,17 +51,17 @@ export async function runAgentMode() {
     if (result.text?.trim()) console.log(renderTerminalMarkdown(result.text.trim()));
 
     const ok = await runApprovalFlow(tracker);
-    if(!ok) return executer.clearStaging();
+    if (!ok) return executor.clearStaging();
 
-    const {errors} = executer.applyApprovedFromTracker();
+    const { errors } = executor.applyApprovedFromTracker();
 
-    if(errors.length){
+    if (errors.length) {
         console.log(chalk.red(`\n  ${errors.length} errors occured while applying approved changes:\n`));
-    }else{
+    } else {
         console.log(chalk.green('\n Applied.\n'));
     }
 
-    executer.clearStaging();
+    executor.clearStaging();
 
 }
 

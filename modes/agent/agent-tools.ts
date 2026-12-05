@@ -1,9 +1,9 @@
 import { tool } from 'ai';
 import { z } from 'zod';
-import type { ToolExecuter } from "./tool-executor"
+import type { ToolExecutor } from "./tool-executor"
 
 
-export function createAgentTools(executor: ToolExecuter) {
+export function createAgentTools(executor: ToolExecutor) {
     return {
         read_file: tool({
             description: 'Read a text file form the workspace. Use a path relative to the project root.',

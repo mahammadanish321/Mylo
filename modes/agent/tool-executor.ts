@@ -30,7 +30,7 @@ function isProbablyTextFile(filePath: string): boolean {
 }
 
 
-export class ToolExecuter {
+export class ToolExecutor {
     private overlay = new Map<string, string>();
     private deleted = new Set<string>();
     private readonly norm = (rel: string) =>
